@@ -1,0 +1,80 @@
+name: Verify Motion Dile Pages build
+on:
+  push:
+    branches: [verify/pages-startup]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx vitest run
+      - run: npm run build
+        env:
+          VITE_GAME_API_BASE: https://motiondile.fly.dev/api/v1
+          VITE_GAME_WS_BASE: wss://motiondile.fly.dev/ws
+      - name: Check model and run browser regressions
+        run: |
+          test "$(head -c4 dist/modeling/Wani_game.glb)" = glTF
+          npm install --prefix "$RUNNER_TEMP/motion-check" playwright-core@1.56.1
+          python3 -m http.server 4173 --directory dist > /tmp/motion-http.log 2>&1 &
+          node --input-type=commonjs <<'JS'
+          const {chromium}=require(process.env.RUNNER_TEMP+'/motion-check/node_modules/playwright-core');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try {
+              for(const mode of ['normal','storage-denied','write-denied','no-antialias','no-webgl','missing-game','missing-entry','model-failure','no-js']) {
+                const page=await browser.newPage({javaScriptEnabled:mode!=='no-js'});
+                await page.addInitScript(mode=>{
+                  if(mode==='storage-denied') Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Blocked','SecurityError')}});
+                  if(mode==='write-denied') Storage.prototype.setItem=()=>{throw new DOMException('Full','QuotaExceededError')};
+                  const get=HTMLCanvasElement.prototype.getContext;
+                  HTMLCanvasElement.prototype.getContext=function(type,opts){
+                    if(type==='webgl2' && (mode==='no-webgl'||(mode==='no-antialias' && opts?.antialias))) return null;
+                    return get.apply(this,arguments);
+                  };
+                },mode);
+                const patterns={'missing-game':'**/assets/bootstrapGame-*.js','missing-entry':'**/assets/index-*.js','model-failure':'**/modeling/Wani_game.glb'};
+                if(patterns[mode]) await page.route(patterns[mode],route=>route.abort());
+                await page.goto('http://127.0.0.1:4173/?room=smoke',{waitUntil:'domcontentloaded'});
+                if(['no-webgl','missing-game','missing-entry','model-failure','no-js'].includes(mode)){
+                  const retry=page.getByRole('link',{name:'もう一度読み込む'});
+                  await retry.waitFor({timeout:45000});
+                  if(mode==='no-webgl') assert.match(await page.locator('#load-text').innerText(),/WebGL 2/);
+                  if(patterns[mode]){
+                    await page.unroute(patterns[mode]);
+                    await retry.click();
+                    await page.locator('#player-name-input').waitFor({timeout:60000});
+                    assert.equal(new URL(page.url()).searchParams.get('room'),'smoke');
+                  }
+                } else {
+                  await page.locator('#player-name-input').fill('テスト',{timeout:60000});
+                  assert.equal(await page.locator('#btn-join').isEnabled(),true);
+                }
+                console.log('PASS',mode);
+                await page.close();
+              }
+            } finally {await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motiondile-pages
+          path: dist
+          retention-days: 5
+      - name: Publish verified build if Pages deployment credentials are configured
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            npx --yes wrangler@4 pages deploy dist --project-name=motiondile --branch=main
+          else
+            echo "Use the verified artifact for the Pages dashboard upload."
+          fi
