@@ -1,3 +1,5 @@
+import { preferences } from './preferences';
+
 export function getEl<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
   if (!el) throw new Error(`Missing element #${id}`);
@@ -6,10 +8,10 @@ export function getEl<T extends HTMLElement>(id: string): T {
 
 export function getOrCreatePlayerId(): string {
   const key = 'waniar:player-id';
-  const existing = localStorage.getItem(key);
+  const existing = preferences.getItem(key);
   if (existing) return existing;
   const generated = `p-${Math.random().toString(36).slice(2, 10)}`;
-  localStorage.setItem(key, generated);
+  preferences.setItem(key, generated);
   return generated;
 }
 

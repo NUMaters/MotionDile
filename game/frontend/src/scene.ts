@@ -4,7 +4,11 @@ import { GROUND_Y } from './config';
 export const renderer = (() => {
   const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
   if (!canvas) throw new Error('Missing element #game-canvas');
-  const r = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
+    ?? canvas.getContext('webgl2', { antialias: false, alpha: true })
+    ?? canvas.getContext('webgl2');
+  if (!context) throw new Error('WebGL2Unavailable');
+  const r = new THREE.WebGLRenderer({ canvas, context });
   r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   r.setSize(window.innerWidth, window.innerHeight);
   r.outputColorSpace = THREE.SRGBColorSpace;

@@ -6,6 +6,7 @@
       <h1>Motion Dile</h1>
       <div class="bar"><div id="load-bar" class="bar-fill" /></div>
       <p id="load-text">読み込み中…</p>
+      <a id="load-retry" hidden href="">もう一度読み込む</a>
     </div>
 
     <!-- Home Screen -->
@@ -191,3 +192,7 @@
 <script setup lang="ts">
 import './styles/app.css';
 </script>
+
+<style scoped>
+#load-retry { color: #b5e6ff; padding: 0.6rem; }
+</style>

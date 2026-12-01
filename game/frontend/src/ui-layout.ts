@@ -1,3 +1,5 @@
+import { preferences } from './preferences';
+
 /**
  * 左右反転：ジョイスティック・カメラプレビュー・視点リセット・コンパス・切替ボタンをミラー配置。
  * 待機 PiP カードも同じ設定で左右が入れ替わる（`app.css`）。
@@ -6,11 +8,11 @@
 const STORAGE_KEY = 'waniar:ui-layout-mirrored';
 
 export function isUIMirrored(): boolean {
-  return localStorage.getItem(STORAGE_KEY) === '1';
+  return preferences.getItem(STORAGE_KEY) === '1';
 }
 
 export function setUIMirrored(value: boolean): void {
-  localStorage.setItem(STORAGE_KEY, value ? '1' : '0');
+  preferences.setItem(STORAGE_KEY, value ? '1' : '0');
   applyShellClass();
   syncLayoutToggleButton();
   window.dispatchEvent(new CustomEvent('uilayoutchange'));

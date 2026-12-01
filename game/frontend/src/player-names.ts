@@ -1,3 +1,5 @@
+import { preferences } from './preferences';
+
 const displayNameById = new Map<string, string>();
 
 export function setPlayerDisplayName(playerId: string, name: string): void {
@@ -18,13 +20,13 @@ export function resolveDisplayName(playerId: string): string {
 const STORAGE_KEY = 'waniar:player-name';
 
 export function getStoredPlayerName(): string {
-  return (localStorage.getItem(STORAGE_KEY) || '').trim();
+  return (preferences.getItem(STORAGE_KEY) || '').trim();
 }
 
 export function saveStoredPlayerName(name: string): void {
   const t = name.trim().slice(0, 16);
-  if (t) localStorage.setItem(STORAGE_KEY, t);
-  else localStorage.removeItem(STORAGE_KEY);
+  if (t) preferences.setItem(STORAGE_KEY, t);
+  else preferences.removeItem(STORAGE_KEY);
 }
 
 export function getJoinDisplayName(): string {

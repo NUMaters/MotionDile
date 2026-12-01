@@ -534,7 +534,7 @@ setJoinSpawnCallback(trySpawnLocalPlayerAfterJoin);
 let loadSettled = false;
 const loadSlowTimer = window.setTimeout(() => {
   if (!loadSettled) {
-    loadText.textContent = '読み込みに時間がかかっています…（約20MB）Wi‑Fi を確認するか、PC で npm run dev を起動したままにしてください。';
+    loadText.textContent = 'ゲームデータを準備しています。通信環境によっては時間がかかります。';
   }
 }, 12000);
 
@@ -552,6 +552,7 @@ function showLoadError(msg: string) {
   loadText.textContent = msg;
   loadBar.style.width = '100%';
   loadBar.style.background = '#f44';
+  document.getElementById('load-retry')?.removeAttribute('hidden');
 }
 
 const loader = new GLTFLoader();
@@ -654,7 +655,7 @@ async function loadModel() {
     window.clearTimeout(tid);
 
     if (!arrayBuffer || arrayBuffer.byteLength < 12) {
-      showLoadError('データが短すぎます。npm run build:model と npm run dev の再起動を試してください。');
+      showLoadError('ゲームデータを最後まで取得できませんでした。');
       return;
     }
 
@@ -702,7 +703,7 @@ async function loadModel() {
     const err = e as { name?: string; message?: string };
     if (err.name === 'AbortError') {
       showLoadError(
-        `${downloadTimeoutMs / 1000}秒でタイムアウトしました。\n${MODEL_URL}\n\n同じWi‑Fiか、PCで npm run dev が動いているか確認してください。`,
+        `${downloadTimeoutMs / 1000}秒でタイムアウトしました。\n${MODEL_URL}\n\n通信状態を確認して、もう一度読み込んでください。`,
       );
     } else {
       showLoadError(`読み込み失敗: ${err.message || String(e)}\n${MODEL_URL}`);
